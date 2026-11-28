@@ -180,6 +180,34 @@ class GatewayAuthenticationTest {
         expectRouted(method, path, tokens.administrator());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1/seismic-events/recent", "/api/v1/seismic-events/recent?limit=5",
+            "/api/v1/seismic-events/latest"})
+    void letsBothRolesReadTheRecentSeismicEvents(String path) {
+        expectRouted(HttpMethod.GET, path, tokens.resident());
+        expectRouted(HttpMethod.GET, path, tokens.administrator());
+        client.get().uri(path).exchange().expectStatus().isUnauthorized();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1/seismic-events?from=2026-10-01T00:00:00Z", "/api/v1/seismic-events/recent/x",
+            "/api/v1/seismic-events/1"})
+    void theRestOfTheSeismicEventsStayForAdministrators(String path) {
+        client.get().uri(path)
+                .headers(headers -> headers.setBearerAuth(tokens.resident()))
+                .exchange()
+                .expectStatus().isForbidden();
+        expectRouted(HttpMethod.GET, path, tokens.administrator());
+    }
+
+    @Test
+    void aResidentCannotWriteOnTheRecentSeismicEvents() {
+        client.post().uri("/api/v1/seismic-events/recent")
+                .headers(headers -> headers.setBearerAuth(tokens.resident()))
+                .exchange()
+                .expectStatus().isForbidden();
+    }
+
     @Test
     void letsOnlyAResidentAcceptAnInvitation() {
         expectRouted(HttpMethod.POST, "/api/v1/invitations/accept", tokens.resident());

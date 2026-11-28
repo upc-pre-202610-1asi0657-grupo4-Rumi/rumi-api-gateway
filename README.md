@@ -57,6 +57,7 @@ each service, not to the gateway.
 | Paths (`/api/v1/...`) | Methods | Access |
 |---|---|---|
 | `authentication/**`, `gateway/health`, `/v3/api-docs/**`, `/swagger-ui.html`, `/swagger-ui/**` | any | public |
+| `seismic-events/recent`, `seismic-events/latest` | `GET` | `ADMINISTRATOR`, `RESIDENT` (earthquakes reported by the IGP, for the dashboards) |
 | `buildings/*/risk-indexes/**`, `readings/**`, `digital-twin/**`, `seismic-events/**`, `risk-indexes/**`, `reports/**`, `subscriptions/**`, `payments/**`, `thresholds/**` | any | `ADMINISTRATOR` |
 | `invitations/accept` | `POST` | `RESIDENT` (a resident accepts an invitation) |
 | `buildings/**`, `sensors/**`, `invitations/**` | `GET` | `ADMINISTRATOR`, `RESIDENT` |
