@@ -46,6 +46,9 @@ public class SecurityConfiguration {
             "/api/v1/invitations/**"
     };
 
+    /** A resident accepts an invitation here; it must stay before the POST rule of the building paths. */
+    static final String ACCEPT_INVITATION_PATH = "/api/v1/invitations/accept";
+
     private static final String ADMINISTRATOR = Role.ADMINISTRATOR.name();
     private static final String RESIDENT = Role.RESIDENT.name();
 
@@ -64,6 +67,7 @@ public class SecurityConfiguration {
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(PUBLIC_PATHS).permitAll()
                         .pathMatchers(ADMINISTRATOR_PATHS).hasRole(ADMINISTRATOR)
+                        .pathMatchers(HttpMethod.POST, ACCEPT_INVITATION_PATH).hasRole(RESIDENT)
                         .pathMatchers(HttpMethod.GET, BUILDING_PATHS).hasAnyRole(ADMINISTRATOR, RESIDENT)
                         .pathMatchers(HttpMethod.POST, BUILDING_PATHS).hasRole(ADMINISTRATOR)
                         .pathMatchers(HttpMethod.PUT, BUILDING_PATHS).hasRole(ADMINISTRATOR)

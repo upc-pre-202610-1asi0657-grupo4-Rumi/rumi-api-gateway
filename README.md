@@ -58,6 +58,7 @@ each service, not to the gateway.
 |---|---|---|
 | `authentication/**`, `gateway/health`, `/v3/api-docs/**`, `/swagger-ui.html`, `/swagger-ui/**` | any | public |
 | `buildings/*/risk-indexes/**`, `readings/**`, `digital-twin/**`, `seismic-events/**`, `risk-indexes/**`, `reports/**`, `subscriptions/**`, `payments/**`, `thresholds/**` | any | `ADMINISTRATOR` |
+| `invitations/accept` | `POST` | `RESIDENT` (a resident accepts an invitation) |
 | `buildings/**`, `sensors/**`, `invitations/**` | `GET` | `ADMINISTRATOR`, `RESIDENT` |
 | `buildings/**`, `sensors/**`, `invitations/**` | `POST`, `PUT`, `PATCH`, `DELETE` | `ADMINISTRATOR` |
 | `users/**`, `device-tokens/**`, `evacuation-plans/**`, `checklists/**`, `inspections/**`, `damage-reports/**`, `alerts/**` and any other path | any | any valid token |
