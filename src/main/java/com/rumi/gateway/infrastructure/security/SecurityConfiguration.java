@@ -27,6 +27,15 @@ public class SecurityConfiguration {
             "/swagger-ui/**"
     };
 
+    /**
+     * Latest earthquakes reported by the IGP, read from Seismic's database, for both dashboards. Must stay
+     * before the administrator paths: /api/v1/seismic-events/** would capture them otherwise.
+     */
+    static final String[] RECENT_SEISMIC_EVENT_PATHS = {
+            "/api/v1/seismic-events/recent",
+            "/api/v1/seismic-events/latest"
+    };
+
     static final String[] ADMINISTRATOR_PATHS = {
             // Must stay before the building paths: /api/v1/buildings/** would capture it otherwise.
             "/api/v1/buildings/*/risk-indexes/**",
@@ -66,6 +75,7 @@ public class SecurityConfiguration {
                 .securityContextRepository(NoOpServerSecurityContextRepository.getInstance())
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(PUBLIC_PATHS).permitAll()
+                        .pathMatchers(HttpMethod.GET, RECENT_SEISMIC_EVENT_PATHS).hasAnyRole(ADMINISTRATOR, RESIDENT)
                         .pathMatchers(ADMINISTRATOR_PATHS).hasRole(ADMINISTRATOR)
                         .pathMatchers(HttpMethod.POST, ACCEPT_INVITATION_PATH).hasRole(RESIDENT)
                         .pathMatchers(HttpMethod.GET, BUILDING_PATHS).hasAnyRole(ADMINISTRATOR, RESIDENT)
