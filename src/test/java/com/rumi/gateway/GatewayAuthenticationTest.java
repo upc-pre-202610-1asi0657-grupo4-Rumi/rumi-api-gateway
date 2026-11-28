@@ -181,6 +181,24 @@ class GatewayAuthenticationTest {
     }
 
     @Test
+    void letsOnlyAResidentAcceptAnInvitation() {
+        expectRouted(HttpMethod.POST, "/api/v1/invitations/accept", tokens.resident());
+        client.post().uri("/api/v1/invitations/accept")
+                .headers(headers -> headers.setBearerAuth(tokens.administrator()))
+                .exchange()
+                .expectStatus().isForbidden();
+        client.post().uri("/api/v1/invitations/accept").exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void aResidentStillCannotCreateInvitations() {
+        client.post().uri("/api/v1/invitations")
+                .headers(headers -> headers.setBearerAuth(tokens.resident()))
+                .exchange()
+                .expectStatus().isForbidden();
+    }
+
+    @Test
     void requiresATokenOnPathsWithoutAnExplicitRule() {
         client.get().uri("/api/v1/unknown").exchange().expectStatus().isUnauthorized();
     }
