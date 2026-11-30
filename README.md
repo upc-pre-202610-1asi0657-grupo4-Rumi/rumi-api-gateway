@@ -19,6 +19,11 @@ Routes are evaluated in order and the first match wins.
 
 | Order | Route id | Path predicates (`/api/v1/...`) | Target service | Default URI | Variable |
 |---|---|---|---|---|---|
+| P1 | `iam-service-platform` | `platform/users/**`, `platform/support-accounts/**`, `platform/audit/**` | `rumi-iam-service` | `http://localhost:8084` | `IAM_SERVICE_URL` |
+| P2 | `building-service-platform` | `platform/buildings/**` | `rumi-building-service` | `http://localhost:8081` | `BUILDING_SERVICE_URL` |
+| P3 | `billing-service-platform` | `platform/subscriptions/**` | `rumi-billing-service` | `http://localhost:8087` | `BILLING_SERVICE_URL` |
+| P4 | `notification-service-platform` | `platform/communications/sms/**` | `rumi-notification-service` | `http://localhost:8085` | `NOTIFICATION_SERVICE_URL` |
+| P5 | `iam-service-platform-email` | `platform/communications/email/**` | `rumi-iam-service` | `http://localhost:8084` | `IAM_SERVICE_URL` |
 | 1 | `seismic-service-building-risk-indexes` | `buildings/{buildingId}/risk-indexes/**` | `rumi-seismic-service` | `http://localhost:8083` | `SEISMIC_SERVICE_URL` |
 | 2 | `building-service` | `buildings/**`, `sensors/**`, `invitations/**` | `rumi-building-service` | `http://localhost:8081` | `BUILDING_SERVICE_URL` |
 | 3 | `monitoring-service` | `readings/**`, `digital-twin/**` | `rumi-monitoring-service` | `http://localhost:8082` | `MONITORING_SERVICE_URL` |
@@ -29,16 +34,19 @@ Routes are evaluated in order and the first match wins.
 | 8 | `billing-service` | `subscriptions/**`, `payments/**` | `rumi-billing-service` | `http://localhost:8087` | `BILLING_SERVICE_URL` |
 | 9 | `maintenance-service` | `inspections/**`, `damage-reports/**` | `rumi-maintenance-service` | `http://localhost:8088` | `MAINTENANCE_SERVICE_URL` |
 
-Route 1 must stay before route 2: the risk indexes of a building belong to Seismic Correlation,
+Routes P1–P5 (T10) send each part of the platform of the staff of Rumi to the service that owns its data; there is
+no platform service. In T10a only the IAM user actions exist; the other paths answer `404` from their service until
+T10b–e. Route 1 must stay before route 2: the risk indexes of a building belong to Seismic Correlation,
 and `/api/v1/buildings/**` would capture them otherwise. `ApiGatewayRoutingTest` checks this order
 and the target of every path prefix.
 
 ## Security
 
 The gateway validates the JWT issued by `rumi-iam-service` and never calls IAM. Tokens are signed with
-HS256 and carry `sub` (user id), `role` (`ADMINISTRATOR` or `RESIDENT`) and `buildingIds` (list of
-building ids, possibly empty). IAM sets a 15-minute expiration. The gateway checks the signature, the
-expiration and the role, then forwards the user to the service in these headers:
+HS256 and carry `sub` (user id), `role` (`ADMINISTRATOR`, `RESIDENT`, `PLATFORM_ADMIN` or `PLATFORM_SUPPORT`),
+`buildingIds` (list of building ids, possibly empty) and `tv` (token version, T10a). IAM sets a 15-minute expiration.
+The gateway checks the signature, the expiration, the role and the token version, then forwards the user to the
+service in these headers:
 
 | Header | Value |
 |---|---|
@@ -58,6 +66,11 @@ building of the request is not in the token, 404 for a resource of another build
 | Paths (`/api/v1/...`) | Methods | Access |
 |---|---|---|
 | `authentication/**`, `gateway/health`, `/v3/api-docs/**`, `/swagger-ui.html`, `/swagger-ui/**` | any | public |
+| `platform/users/*/suspension`, `platform/support-accounts/**`, `platform/buildings/*/suspension`, `platform/buildings/*/administrator`, `platform/communications/sms/**` | any | `PLATFORM_ADMIN` (T10) |
+| `platform/users` | `POST` | `PLATFORM_ADMIN` (create a user) |
+| `platform/users/*/session-revocation`, `platform/users/*/anonymization` | `POST` | `PLATFORM_ADMIN` |
+| `platform/users/*/role`, `platform/subscriptions/*` | `PATCH` | `PLATFORM_ADMIN` |
+| `platform/**` | any | `PLATFORM_ADMIN`, `PLATFORM_SUPPORT` (view, edit name or phone, resend reset or invitation, email with attachment) |
 | `seismic-events/recent`, `seismic-events/latest` | `GET` | `ADMINISTRATOR`, `RESIDENT` (earthquakes reported by the IGP, for the dashboards) |
 | `buildings/*/risk-indexes/**`, `readings/**`, `digital-twin/**`, `seismic-events/**`, `risk-indexes/**`, `reports/**`, `subscriptions/**`, `payments/**`, `thresholds/**` | any | `ADMINISTRATOR` |
 | `invitations/accept` | `POST` | `RESIDENT` (a resident accepts an invitation) |
@@ -69,8 +82,38 @@ building of the request is not in the token, 404 for a resource of another build
 | `buildings/**`, `sensors/**`, `invitations/**` | `POST`, `PUT`, `PATCH`, `DELETE` | `ADMINISTRATOR` |
 | `users/**`, `device-tokens/**`, `evacuation-plans/**`, `checklists/**`, `damage-reports/**` (reporting damage), `alerts/**` and any other path | any | any valid token |
 
+The platform roles reach "any other path" with a valid token, but they carry `buildingIds: []`, so every service
+refuses them the data of a building (T11: 403). The services check the platform role again on their own platform
+endpoints. The admin-only rules must stay before `platform/**`.
+
 The health endpoints of the services follow the rule of their prefix: only
 `/api/v1/authentication/health` is public.
+
+### Revoked tokens (T10a)
+
+A valid token can still be revoked before its 15 minutes end: when a PLATFORM_ADMIN revokes the sessions of a user,
+suspends it, or the access of a support account expires, IAM raises the token version of the user and writes it to
+Redis (`rumi:tv:<userId>`, internal network, no published port). Right after the authentication,
+`TokenVersionWebFilter` compares the `tv` claim with that version:
+
+| Case | Answer |
+|---|---|
+| Same version (a missing key or a missing claim count as `0`) | the request goes on |
+| Older version | `401` problem, `detail`: `The session was closed. Sign in again.` |
+| Redis cannot be read | `503` problem: the gateway **fails closed**, so a revoked token never goes through. Public paths (sign-in) do not read Redis |
+
+A version read from Redis is reused for `TOKEN_VERSION_CACHE_TTL` (10 s by default), so a revocation reaches the
+gateway within that time without reading Redis on every request. A token newer than the cached version (the user
+signed in again after a revocation) reads Redis at once, so the new session never waits for the cache.
+
+| Variable | Default | Use |
+|---|---|---|
+| `TOKEN_VERSION_STORE` | `redis` | `memory` only in the tests |
+| `REDIS_HOST`, `REDIS_PORT` | `localhost`, `6379` | Redis written by IAM |
+| `TOKEN_VERSION_CACHE_TTL` | `PT10S` | How long a version is reused |
+
+To run the gateway alone without Redis, every request with a token answers `503`: start Redis
+(`docker run --rm -p 127.0.0.1:6379:6379 redis:7.4.1-alpine`) or use the compose of `rumi-backend/deploy`.
 
 A missing, malformed, badly signed or expired token is answered with `401`; a valid token whose role is
 not allowed with `403`. Both answers are `application/problem+json`:
