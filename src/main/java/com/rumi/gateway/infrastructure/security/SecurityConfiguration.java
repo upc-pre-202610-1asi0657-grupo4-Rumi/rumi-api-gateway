@@ -35,8 +35,15 @@ public class SecurityConfiguration {
      */
     static final String[] RECENT_SEISMIC_EVENT_PATHS = {
             "/api/v1/seismic-events/recent",
-            "/api/v1/seismic-events/latest"
+            "/api/v1/seismic-events/latest",
+            // The history by period (?from&to): residents see the same earthquakes as the administrators.
+            "/api/v1/seismic-events"
     };
+
+    /** The checklists of the residents are for the administrator of the building (residents submit theirs by POST). */
+    static final String CHECKLIST_RESPONSES_PATH = "/api/v1/checklists/responses";
+    /** Editing the evacuation plan is for the administrator of the building; everyone in it reads the plan. */
+    static final String EVACUATION_PLAN_EDIT_PATHS = "/api/v1/evacuation-plans/*";
 
     static final String[] ADMINISTRATOR_PATHS = {
             // Must stay before the building paths: /api/v1/buildings/** would capture it otherwise.
@@ -121,6 +128,8 @@ public class SecurityConfiguration {
                         .pathMatchers(PLATFORM_PATHS).hasAnyRole(PLATFORM_ADMIN, PLATFORM_SUPPORT)
                         .pathMatchers(HttpMethod.GET, RECENT_SEISMIC_EVENT_PATHS).hasAnyRole(ADMINISTRATOR, RESIDENT)
                         .pathMatchers(ADMINISTRATOR_PATHS).hasRole(ADMINISTRATOR)
+                        .pathMatchers(HttpMethod.GET, CHECKLIST_RESPONSES_PATH).hasRole(ADMINISTRATOR)
+                        .pathMatchers(HttpMethod.PUT, EVACUATION_PLAN_EDIT_PATHS).hasRole(ADMINISTRATOR)
                         .pathMatchers(HttpMethod.POST, ACCEPT_INVITATION_PATH).hasRole(RESIDENT)
                         .pathMatchers(MAINTENANCE_HEALTH_PATH).authenticated()
                         .pathMatchers(INSPECTION_PATHS).hasRole(ADMINISTRATOR)
