@@ -10,6 +10,27 @@ spring:
         webflux:
           # Routes are evaluated in the order they are listed: the first match wins.
           routes:
+            # Platform of the staff of Rumi (T10): each part lives in the service that owns its data.
+            - id: iam-service-platform
+              uri: ${IAM_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/platform/users/**,/api/v1/platform/support-accounts/**,/api/v1/platform/audit/**
+            - id: building-service-platform
+              uri: ${BUILDING_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/platform/buildings/**
+            - id: billing-service-platform
+              uri: ${BILLING_SERVICE_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/v1/platform/subscriptions/**
+            - id: notification-service-platform
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/platform/communications/sms/**
+            - id: iam-service-platform-email
+              uri: ${IAM_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/platform/communications/email/**
             # Must stay before building-service: /api/v1/buildings/** would capture it otherwise.
             - id: seismic-service-building-risk-indexes
               uri: ${SEISMIC_SERVICE_URL:http://localhost:8083}
@@ -48,7 +69,20 @@ spring:
               predicates:
                 - Path=/api/v1/inspections/**,/api/v1/damage-reports/**
 
+  data:
+    redis:
+      # Redis of the internal network where rumi-iam-service writes the token versions (T10a).
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+
 rumi:
+  token-version:
+    # redis (default) or memory (tests). With redis, a token whose tv claim is not the current version of the user
+    # gets 401, and if Redis cannot be read the request gets 503 (the gateway fails closed).
+    store: ${TOKEN_VERSION_STORE:redis}
+    # How long a version read from Redis is reused: a revocation reaches the gateway within this time.
+    cache-ttl: ${TOKEN_VERSION_CACHE_TTL:PT10S}
   security:
     jwt:
       # HS256 key shared with rumi-iam-service. Required, at least 32 bytes; there is no default on purpose.

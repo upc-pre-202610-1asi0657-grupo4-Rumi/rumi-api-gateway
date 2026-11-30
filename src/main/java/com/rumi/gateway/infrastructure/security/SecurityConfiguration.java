@@ -1,5 +1,7 @@
 package com.rumi.gateway.infrastructure.security;
 
+import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
+import com.rumi.gateway.infrastructure.tokenversion.TokenVersions;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -64,17 +66,45 @@ public class SecurityConfiguration {
     static final String DAMAGE_BOARD_PATH = "/api/v1/damage-reports/board";
     static final String DAMAGE_REVIEW_PATH = "/api/v1/damage-reports/*/review";
 
+    /** The platform of the staff of Rumi (T10): PLATFORM_ADMIN and PLATFORM_SUPPORT only. */
+    static final String PLATFORM_PATHS = "/api/v1/platform/**";
+
+    /**
+     * Critical platform operations, for a PLATFORM_ADMIN only (PLATFORM_SUPPORT gets 403). The services check it again.
+     * They must stay before {@link #PLATFORM_PATHS}.
+     */
+    static final String[] PLATFORM_ADMIN_ANY_METHOD_PATHS = {
+            "/api/v1/platform/users/*/suspension",
+            "/api/v1/platform/support-accounts/**",
+            "/api/v1/platform/buildings/*/suspension",
+            "/api/v1/platform/buildings/*/administrator",
+            "/api/v1/platform/communications/sms/**"
+    };
+    static final String PLATFORM_CREATE_USER_PATH = "/api/v1/platform/users";
+    static final String[] PLATFORM_ADMIN_POST_PATHS = {
+            "/api/v1/platform/users/*/session-revocation",
+            "/api/v1/platform/users/*/anonymization"
+    };
+    static final String[] PLATFORM_ADMIN_PATCH_PATHS = {
+            "/api/v1/platform/users/*/role",
+            "/api/v1/platform/subscriptions/*"
+    };
+
     /** A resident accepts an invitation here; it must stay before the POST rule of the building paths. */
     static final String ACCEPT_INVITATION_PATH = "/api/v1/invitations/accept";
 
     private static final String ADMINISTRATOR = Role.ADMINISTRATOR.name();
     private static final String RESIDENT = Role.RESIDENT.name();
+    private static final String PLATFORM_ADMIN = Role.PLATFORM_ADMIN.name();
+    private static final String PLATFORM_SUPPORT = Role.PLATFORM_SUPPORT.name();
 
     @Bean
     public SecurityWebFilterChain securityWebFilterChain(
             ServerHttpSecurity http,
             ProblemDetailAuthenticationEntryPoint authenticationEntryPoint,
-            ProblemDetailAccessDeniedHandler accessDeniedHandler
+            ProblemDetailAccessDeniedHandler accessDeniedHandler,
+            TokenVersions tokenVersions,
+            ProblemDetailResponseWriter problems
     ) {
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
@@ -84,6 +114,11 @@ public class SecurityConfiguration {
                 .securityContextRepository(NoOpServerSecurityContextRepository.getInstance())
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(PUBLIC_PATHS).permitAll()
+                        .pathMatchers(PLATFORM_ADMIN_ANY_METHOD_PATHS).hasRole(PLATFORM_ADMIN)
+                        .pathMatchers(HttpMethod.POST, PLATFORM_CREATE_USER_PATH).hasRole(PLATFORM_ADMIN)
+                        .pathMatchers(HttpMethod.POST, PLATFORM_ADMIN_POST_PATHS).hasRole(PLATFORM_ADMIN)
+                        .pathMatchers(HttpMethod.PATCH, PLATFORM_ADMIN_PATCH_PATHS).hasRole(PLATFORM_ADMIN)
+                        .pathMatchers(PLATFORM_PATHS).hasAnyRole(PLATFORM_ADMIN, PLATFORM_SUPPORT)
                         .pathMatchers(HttpMethod.GET, RECENT_SEISMIC_EVENT_PATHS).hasAnyRole(ADMINISTRATOR, RESIDENT)
                         .pathMatchers(ADMINISTRATOR_PATHS).hasRole(ADMINISTRATOR)
                         .pathMatchers(HttpMethod.POST, ACCEPT_INVITATION_PATH).hasRole(RESIDENT)
@@ -97,8 +132,12 @@ public class SecurityConfiguration {
                         .pathMatchers(HttpMethod.PATCH, BUILDING_PATHS).hasRole(ADMINISTRATOR)
                         .pathMatchers(HttpMethod.DELETE, BUILDING_PATHS).hasRole(ADMINISTRATOR)
                         // users, device-tokens, evacuation-plans, checklists, damage reports (POST), alerts and
-                        // any other path: a valid token of any role.
+                        // any other path: a valid token of any role. The services refuse the platform roles on the
+                        // data of a building (T11).
                         .anyExchange().authenticated())
+                // Revoked tokens (T10a): right after the authentication, before the rules above.
+                .addFilterAfter(new TokenVersionWebFilter(tokenVersions, problems),
+                        SecurityWebFiltersOrder.AUTHENTICATION)
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(roleAuthenticationConverter()))
                         .authenticationEntryPoint(authenticationEntryPoint)
