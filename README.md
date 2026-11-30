@@ -52,7 +52,8 @@ another user.
 ### Access rules
 
 Rules are evaluated in order and the first match wins. The finer rule "only my own building" belongs to
-each service, not to the gateway.
+each service, not to the gateway: since T11 every service checks `X-Building-Id` (401 without identity, 403 when the
+building of the request is not in the token, 404 for a resource of another building found by its id).
 
 | Paths (`/api/v1/...`) | Methods | Access |
 |---|---|---|
@@ -60,9 +61,13 @@ each service, not to the gateway.
 | `seismic-events/recent`, `seismic-events/latest` | `GET` | `ADMINISTRATOR`, `RESIDENT` (earthquakes reported by the IGP, for the dashboards) |
 | `buildings/*/risk-indexes/**`, `readings/**`, `digital-twin/**`, `seismic-events/**`, `risk-indexes/**`, `reports/**`, `subscriptions/**`, `payments/**`, `thresholds/**` | any | `ADMINISTRATOR` |
 | `invitations/accept` | `POST` | `RESIDENT` (a resident accepts an invitation) |
+| `inspections/health` | any | any valid token |
+| `inspections/**` | any | `ADMINISTRATOR` (T11, defence in depth) |
+| `damage-reports/board` | `GET` | `ADMINISTRATOR` (T11) |
+| `damage-reports/*/review` | `PATCH` | `ADMINISTRATOR` (T11) |
 | `buildings/**`, `sensors/**`, `invitations/**` | `GET` | `ADMINISTRATOR`, `RESIDENT` |
 | `buildings/**`, `sensors/**`, `invitations/**` | `POST`, `PUT`, `PATCH`, `DELETE` | `ADMINISTRATOR` |
-| `users/**`, `device-tokens/**`, `evacuation-plans/**`, `checklists/**`, `inspections/**`, `damage-reports/**`, `alerts/**` and any other path | any | any valid token |
+| `users/**`, `device-tokens/**`, `evacuation-plans/**`, `checklists/**`, `damage-reports/**` (reporting damage), `alerts/**` and any other path | any | any valid token |
 
 The health endpoints of the services follow the rule of their prefix: only
 `/api/v1/authentication/health` is public.
