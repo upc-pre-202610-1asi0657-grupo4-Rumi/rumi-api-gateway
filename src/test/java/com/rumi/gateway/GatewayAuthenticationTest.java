@@ -147,7 +147,6 @@ class GatewayAuthenticationTest {
             "/api/v1/evacuation-plans",
             "/api/v1/evacuation-plans/health",
             "/api/v1/checklists",
-            "/api/v1/inspections",
             "/api/v1/inspections/health",
             "/api/v1/damage-reports",
             "/api/v1/alerts",
@@ -198,6 +197,31 @@ class GatewayAuthenticationTest {
                 .exchange()
                 .expectStatus().isForbidden();
         expectRouted(HttpMethod.GET, path, tokens.administrator());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "GET, /api/v1/inspections?buildingId=1",
+            "POST, /api/v1/inspections",
+            "PATCH, /api/v1/inspections/1/start",
+            "POST, /api/v1/inspections/1/findings",
+            "PATCH, /api/v1/inspections/1/complete",
+            "GET, /api/v1/damage-reports/board?buildingId=1",
+            "PATCH, /api/v1/damage-reports/1/review"
+    })
+    void inspectionsTheDamageBoardAndTheReviewAreForAdministrators(HttpMethod method, String path) {
+        client.method(method).uri(path)
+                .headers(headers -> headers.setBearerAuth(tokens.resident()))
+                .exchange()
+                .expectStatus().isForbidden();
+        expectRouted(method, path, tokens.administrator());
+    }
+
+    @Test
+    void bothRolesReportDamage() {
+        expectRouted(HttpMethod.POST, "/api/v1/damage-reports", tokens.resident());
+        expectRouted(HttpMethod.POST, "/api/v1/damage-reports", tokens.administrator());
+        client.post().uri("/api/v1/damage-reports").exchange().expectStatus().isUnauthorized();
     }
 
     @Test

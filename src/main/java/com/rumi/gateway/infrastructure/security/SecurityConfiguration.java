@@ -55,6 +55,15 @@ public class SecurityConfiguration {
             "/api/v1/invitations/**"
     };
 
+    /**
+     * Maintenance tasks of the administrator (T11, defence in depth: rumi-maintenance-service checks it too). Residents
+     * only report damage (POST /api/v1/damage-reports). The health check of the service stays open to any token.
+     */
+    static final String MAINTENANCE_HEALTH_PATH = "/api/v1/inspections/health";
+    static final String INSPECTION_PATHS = "/api/v1/inspections/**";
+    static final String DAMAGE_BOARD_PATH = "/api/v1/damage-reports/board";
+    static final String DAMAGE_REVIEW_PATH = "/api/v1/damage-reports/*/review";
+
     /** A resident accepts an invitation here; it must stay before the POST rule of the building paths. */
     static final String ACCEPT_INVITATION_PATH = "/api/v1/invitations/accept";
 
@@ -78,13 +87,17 @@ public class SecurityConfiguration {
                         .pathMatchers(HttpMethod.GET, RECENT_SEISMIC_EVENT_PATHS).hasAnyRole(ADMINISTRATOR, RESIDENT)
                         .pathMatchers(ADMINISTRATOR_PATHS).hasRole(ADMINISTRATOR)
                         .pathMatchers(HttpMethod.POST, ACCEPT_INVITATION_PATH).hasRole(RESIDENT)
+                        .pathMatchers(MAINTENANCE_HEALTH_PATH).authenticated()
+                        .pathMatchers(INSPECTION_PATHS).hasRole(ADMINISTRATOR)
+                        .pathMatchers(HttpMethod.GET, DAMAGE_BOARD_PATH).hasRole(ADMINISTRATOR)
+                        .pathMatchers(HttpMethod.PATCH, DAMAGE_REVIEW_PATH).hasRole(ADMINISTRATOR)
                         .pathMatchers(HttpMethod.GET, BUILDING_PATHS).hasAnyRole(ADMINISTRATOR, RESIDENT)
                         .pathMatchers(HttpMethod.POST, BUILDING_PATHS).hasRole(ADMINISTRATOR)
                         .pathMatchers(HttpMethod.PUT, BUILDING_PATHS).hasRole(ADMINISTRATOR)
                         .pathMatchers(HttpMethod.PATCH, BUILDING_PATHS).hasRole(ADMINISTRATOR)
                         .pathMatchers(HttpMethod.DELETE, BUILDING_PATHS).hasRole(ADMINISTRATOR)
-                        // users, device-tokens, evacuation-plans, checklists, inspections, damage-reports,
-                        // alerts and any other path: a valid token of any role.
+                        // users, device-tokens, evacuation-plans, checklists, damage reports (POST), alerts and
+                        // any other path: a valid token of any role.
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(roleAuthenticationConverter()))
