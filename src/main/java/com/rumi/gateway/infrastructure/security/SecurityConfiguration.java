@@ -30,6 +30,13 @@ public class SecurityConfiguration {
     };
 
     /**
+     * Webhook of Mercado Pago (US24): Mercado Pago calls it without a token. It is public only for POST, and
+     * rumi-billing-service refuses every notification without a valid x-signature (HMAC-SHA256 with the secret of the
+     * Webhooks section). Must stay before the administrator paths: /api/v1/payments/** would capture it otherwise.
+     */
+    static final String MERCADOPAGO_WEBHOOK_PATH = "/api/v1/payments/webhooks/mercadopago";
+
+    /**
      * Latest earthquakes reported by the IGP, read from Seismic's database, for both dashboards. Must stay
      * before the administrator paths: /api/v1/seismic-events/** would capture them otherwise.
      */
@@ -122,6 +129,7 @@ public class SecurityConfiguration {
                 .securityContextRepository(NoOpServerSecurityContextRepository.getInstance())
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(PUBLIC_PATHS).permitAll()
+                        .pathMatchers(HttpMethod.POST, MERCADOPAGO_WEBHOOK_PATH).permitAll()
                         .pathMatchers(PLATFORM_ADMIN_ANY_METHOD_PATHS).hasRole(PLATFORM_ADMIN)
                         .pathMatchers(HttpMethod.POST, PLATFORM_CREATE_USER_PATH).hasRole(PLATFORM_ADMIN)
                         .pathMatchers(HttpMethod.POST, PLATFORM_ADMIN_POST_PATHS).hasRole(PLATFORM_ADMIN)

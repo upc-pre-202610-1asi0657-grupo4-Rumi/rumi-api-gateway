@@ -271,6 +271,31 @@ class GatewayAuthenticationTest {
     }
 
     @Test
+    void routesTheMercadoPagoWebhookWithoutTokenButOnlyForPost() {
+        client.post().uri("/api/v1/payments/webhooks/mercadopago?data.id=123456&type=payment")
+                .header("x-signature", "ts=1764572400,v1=abc")
+                .header("x-request-id", "bb56a2f1-6aae-46ac-982e-9dcd3581d08e")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(String.class).isEqualTo("routed");
+        client.get().uri("/api/v1/payments/webhooks/mercadopago").exchange().expectStatus().isUnauthorized();
+        client.post().uri("/api/v1/payments/other").exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void theMercadoPagoWebhookDoesNotCarryTheHeadersOfAUser() {
+        client.post().uri("/api/v1/payments/webhooks/mercadopago?data.id=123456&type=payment")
+                .header("X-User-Id", "00000000-0000-0000-0000-000000000000")
+                .header("X-Role", "ADMINISTRATOR")
+                .header("X-Building-Id", JwtTestTokens.OTHER_BUILDING_ID)
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().doesNotExist(ECHO_PREFIX + "X-User-Id")
+                .expectHeader().doesNotExist(ECHO_PREFIX + "X-Role")
+                .expectHeader().doesNotExist(ECHO_PREFIX + "X-Building-Id");
+    }
+
+    @Test
     void answersTheGatewayHealthWithoutToken() {
         client.get().uri("/api/v1/gateway/health").exchange()
                 .expectStatus().isOk()
