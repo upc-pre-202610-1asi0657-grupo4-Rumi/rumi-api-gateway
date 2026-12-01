@@ -71,8 +71,10 @@ building of the request is not in the token, 404 for a resource of another build
 | `platform/users/*/session-revocation`, `platform/users/*/anonymization` | `POST` | `PLATFORM_ADMIN` |
 | `platform/users/*/role`, `platform/subscriptions/*` | `PATCH` | `PLATFORM_ADMIN` |
 | `platform/**` | any | `PLATFORM_ADMIN`, `PLATFORM_SUPPORT` (view, edit name or phone, resend reset or invitation, email with attachment) |
-| `seismic-events/recent`, `seismic-events/latest` | `GET` | `ADMINISTRATOR`, `RESIDENT` (earthquakes reported by the IGP, for the dashboards) |
+| `seismic-events/recent`, `seismic-events/latest`, `seismic-events` (history `?from&to`) | `GET` | `ADMINISTRATOR`, `RESIDENT` (earthquakes reported by the IGP, for the dashboards) |
 | `buildings/*/risk-indexes/**`, `readings/**`, `digital-twin/**`, `seismic-events/**`, `risk-indexes/**`, `reports/**`, `subscriptions/**`, `payments/**`, `thresholds/**` | any | `ADMINISTRATOR` |
+| `checklists/responses` | `GET` | `ADMINISTRATOR` (the checklists of the residents; they submit theirs by `POST`) |
+| `evacuation-plans/*` | `PUT` | `ADMINISTRATOR` (edits the plan; everyone in the building reads it) |
 | `invitations/accept` | `POST` | `RESIDENT` (a resident accepts an invitation) |
 | `inspections/health` | any | any valid token |
 | `inspections/**` | any | `ADMINISTRATOR` (T11, defence in depth) |

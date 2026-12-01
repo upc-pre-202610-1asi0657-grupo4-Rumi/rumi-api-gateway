@@ -103,7 +103,7 @@ class GatewayAuthenticationTest {
             "/api/v1/buildings/3f2c8a10-6b7d-4e9f-a1b2-c3d4e5f60718/risk-indexes",
             "/api/v1/readings",
             "/api/v1/digital-twin/zones",
-            "/api/v1/seismic-events",
+            "/api/v1/seismic-events/1",
             "/api/v1/risk-indexes/1",
             "/api/v1/reports",
             "/api/v1/subscriptions",
@@ -129,7 +129,7 @@ class GatewayAuthenticationTest {
             "/api/v1/buildings/3f2c8a10-6b7d-4e9f-a1b2-c3d4e5f60718/risk-indexes",
             "/api/v1/readings",
             "/api/v1/digital-twin/zones",
-            "/api/v1/seismic-events",
+            "/api/v1/seismic-events/1",
             "/api/v1/risk-indexes/1",
             "/api/v1/reports",
             "/api/v1/subscriptions",
@@ -181,16 +181,16 @@ class GatewayAuthenticationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/api/v1/seismic-events/recent", "/api/v1/seismic-events/recent?limit=5",
-            "/api/v1/seismic-events/latest"})
-    void letsBothRolesReadTheRecentSeismicEvents(String path) {
+            "/api/v1/seismic-events/latest", "/api/v1/seismic-events",
+            "/api/v1/seismic-events?from=2026-10-01T00:00:00Z&to=2026-10-31T00:00:00Z"})
+    void letsBothRolesReadTheRecentSeismicEventsAndTheirHistory(String path) {
         expectRouted(HttpMethod.GET, path, tokens.resident());
         expectRouted(HttpMethod.GET, path, tokens.administrator());
         client.get().uri(path).exchange().expectStatus().isUnauthorized();
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/v1/seismic-events?from=2026-10-01T00:00:00Z", "/api/v1/seismic-events/recent/x",
-            "/api/v1/seismic-events/1"})
+    @ValueSource(strings = {"/api/v1/seismic-events/recent/x", "/api/v1/seismic-events/1"})
     void theRestOfTheSeismicEventsStayForAdministrators(String path) {
         client.get().uri(path)
                 .headers(headers -> headers.setBearerAuth(tokens.resident()))
@@ -325,6 +325,25 @@ class GatewayAuthenticationTest {
                 .expectBody()
                 .jsonPath("$.status").isEqualTo(401)
                 .jsonPath("$.detail").isEqualTo("A valid bearer token is required to access this resource.");
+    }
+
+    @Test
+    void onlyAnAdministratorReadsTheChecklistsOfTheResidentsWhoStillSubmitTheirs() {
+        client.get().uri("/api/v1/checklists/responses?buildingId=1")
+                .headers(headers -> headers.setBearerAuth(tokens.resident()))
+                .exchange().expectStatus().isForbidden();
+        expectRouted(HttpMethod.GET, "/api/v1/checklists/responses?buildingId=1", tokens.administrator());
+        expectRouted(HttpMethod.POST, "/api/v1/checklists/responses", tokens.resident());
+    }
+
+    @Test
+    void onlyAnAdministratorEditsTheEvacuationPlanThatEveryoneReads() {
+        client.put().uri("/api/v1/evacuation-plans/3f2c8a10-6b7d-4e9f-a1b2-c3d4e5f60718")
+                .headers(headers -> headers.setBearerAuth(tokens.resident()))
+                .exchange().expectStatus().isForbidden();
+        expectRouted(HttpMethod.PUT, "/api/v1/evacuation-plans/3f2c8a10-6b7d-4e9f-a1b2-c3d4e5f60718",
+                tokens.administrator());
+        expectRouted(HttpMethod.GET, "/api/v1/evacuation-plans?buildingId=1", tokens.resident());
     }
 
     private void expectRouted(HttpMethod method, String path, String token) {
