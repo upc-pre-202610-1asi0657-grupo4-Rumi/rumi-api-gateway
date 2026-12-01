@@ -65,6 +65,9 @@ public class SecurityConfiguration {
             "/api/v1/thresholds/**"
     };
 
+    /** Resident data is restricted to administrators, even though the rest of the building API is shared. */
+    static final String ADMINISTRATOR_ONLY_BUILDING_RESIDENTS_PATH = "/api/v1/buildings/*/residents";
+
     static final String[] BUILDING_PATHS = {
             "/api/v1/buildings/**",
             "/api/v1/sensors/**",
@@ -136,6 +139,8 @@ public class SecurityConfiguration {
                         .pathMatchers(HttpMethod.PATCH, PLATFORM_ADMIN_PATCH_PATHS).hasRole(PLATFORM_ADMIN)
                         .pathMatchers(PLATFORM_PATHS).hasAnyRole(PLATFORM_ADMIN, PLATFORM_SUPPORT)
                         .pathMatchers(HttpMethod.GET, RECENT_SEISMIC_EVENT_PATHS).hasAnyRole(ADMINISTRATOR, RESIDENT)
+                        .pathMatchers(HttpMethod.GET, ADMINISTRATOR_ONLY_BUILDING_RESIDENTS_PATH)
+                        .hasRole(ADMINISTRATOR)
                         .pathMatchers(ADMINISTRATOR_PATHS).hasRole(ADMINISTRATOR)
                         .pathMatchers(HttpMethod.GET, CHECKLIST_RESPONSES_PATH).hasRole(ADMINISTRATOR)
                         .pathMatchers(HttpMethod.PUT, EVACUATION_PLAN_EDIT_PATHS).hasRole(ADMINISTRATOR)
