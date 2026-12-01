@@ -67,7 +67,7 @@ spring:
             - id: maintenance-service
               uri: ${MAINTENANCE_SERVICE_URL:http://localhost:8088}
               predicates:
-                - Path=/api/v1/inspections/**,/api/v1/damage-reports/**
+                - Path=/api/v1/inspections/**,/api/v1/damage-reports/**,/api/v1/uploads/**
 
   data:
     redis:
