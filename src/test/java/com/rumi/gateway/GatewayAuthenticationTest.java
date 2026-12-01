@@ -101,6 +101,7 @@ class GatewayAuthenticationTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "/api/v1/buildings/3f2c8a10-6b7d-4e9f-a1b2-c3d4e5f60718/risk-indexes",
+            "/api/v1/buildings/3f2c8a10-6b7d-4e9f-a1b2-c3d4e5f60718/residents",
             "/api/v1/readings",
             "/api/v1/digital-twin/zones",
             "/api/v1/seismic-events",
@@ -127,6 +128,7 @@ class GatewayAuthenticationTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "/api/v1/buildings/3f2c8a10-6b7d-4e9f-a1b2-c3d4e5f60718/risk-indexes",
+            "/api/v1/buildings/3f2c8a10-6b7d-4e9f-a1b2-c3d4e5f60718/residents",
             "/api/v1/readings",
             "/api/v1/digital-twin/zones",
             "/api/v1/seismic-events",
