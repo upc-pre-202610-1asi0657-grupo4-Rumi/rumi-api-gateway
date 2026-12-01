@@ -32,7 +32,7 @@ Routes are evaluated in order and the first match wins.
 | 6 | `notification-service` | `alerts/**`, `thresholds/**` | `rumi-notification-service` | `http://localhost:8085` | `NOTIFICATION_SERVICE_URL` |
 | 7 | `safety-service` | `evacuation-plans/**`, `checklists/**` | `rumi-safety-service` | `http://localhost:8086` | `SAFETY_SERVICE_URL` |
 | 8 | `billing-service` | `subscriptions/**`, `payments/**` | `rumi-billing-service` | `http://localhost:8087` | `BILLING_SERVICE_URL` |
-| 9 | `maintenance-service` | `inspections/**`, `damage-reports/**` | `rumi-maintenance-service` | `http://localhost:8088` | `MAINTENANCE_SERVICE_URL` |
+| 9 | `maintenance-service` | `inspections/**`, `damage-reports/**`, `uploads/**` | `rumi-maintenance-service` | `http://localhost:8088` | `MAINTENANCE_SERVICE_URL` |
 
 Routes P1–P5 (T10) send each part of the platform of the staff of Rumi to the service that owns its data; there is
 no platform service. In T10a only the IAM user actions exist; the other paths answer `404` from their service until
@@ -80,7 +80,7 @@ building of the request is not in the token, 404 for a resource of another build
 | `damage-reports/*/review` | `PATCH` | `ADMINISTRATOR` (T11) |
 | `buildings/**`, `sensors/**`, `invitations/**` | `GET` | `ADMINISTRATOR`, `RESIDENT` |
 | `buildings/**`, `sensors/**`, `invitations/**` | `POST`, `PUT`, `PATCH`, `DELETE` | `ADMINISTRATOR` |
-| `users/**`, `device-tokens/**`, `evacuation-plans/**`, `checklists/**`, `damage-reports/**` (reporting damage), `alerts/**` and any other path | any | any valid token |
+| `users/**`, `device-tokens/**`, `evacuation-plans/**`, `checklists/**`, `damage-reports/**` (reporting damage), `uploads/**` (presigned photo uploads, F2), `alerts/**` and any other path | any | any valid token |
 
 The platform roles reach "any other path" with a valid token, but they carry `buildingIds: []`, so every service
 refuses them the data of a building (T11: 403). The services check the platform role again on their own platform

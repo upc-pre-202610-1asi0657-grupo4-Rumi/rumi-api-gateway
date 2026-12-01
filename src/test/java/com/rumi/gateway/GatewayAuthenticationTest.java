@@ -218,6 +218,13 @@ class GatewayAuthenticationTest {
     }
 
     @Test
+    void bothRolesAskForPhotoUploadUrls() {
+        expectRouted(HttpMethod.POST, "/api/v1/uploads/presigned", tokens.resident());
+        expectRouted(HttpMethod.POST, "/api/v1/uploads/presigned", tokens.administrator());
+        client.post().uri("/api/v1/uploads/presigned").exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
     void bothRolesReportDamage() {
         expectRouted(HttpMethod.POST, "/api/v1/damage-reports", tokens.resident());
         expectRouted(HttpMethod.POST, "/api/v1/damage-reports", tokens.administrator());

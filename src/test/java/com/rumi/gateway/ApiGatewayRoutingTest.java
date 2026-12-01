@@ -64,7 +64,8 @@ class ApiGatewayRoutingTest {
             "/api/v1/subscriptions, 8087",
             "/api/v1/payments, 8087",
             "/api/v1/inspections, 8088",
-            "/api/v1/damage-reports, 8088"
+            "/api/v1/damage-reports, 8088",
+            "/api/v1/uploads/presigned, 8088"
     })
     void routesEachPathPrefixToTheServiceThatOwnsIt(String path, int expectedPort) {
         MockServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.get(path));
