@@ -9,6 +9,7 @@ import org.springframework.cloud.gateway.route.Route;
 import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
+import org.springframework.test.context.ActiveProfiles;
 import reactor.core.publisher.Flux;
 
 import java.util.List;
@@ -16,6 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
+@ActiveProfiles("test")
 class ApiGatewayRoutingTest {
 
     @Autowired
@@ -25,13 +27,21 @@ class ApiGatewayRoutingTest {
     void theBuildingRiskIndexRouteIsEvaluatedBeforeTheGenericBuildingRoute() {
         List<String> routeIds = routeLocator.getRoutes().map(Route::getId).collectList().block();
 
-        assertThat(routeIds).hasSize(9);
+        assertThat(routeIds).hasSize(14);
         assertThat(routeIds.indexOf("seismic-service-building-risk-indexes"))
                 .isLessThan(routeIds.indexOf("building-service"));
     }
 
     @ParameterizedTest
     @CsvSource({
+            "/api/v1/platform/users, 8084",
+            "/api/v1/platform/users/1/suspension, 8084",
+            "/api/v1/platform/support-accounts, 8084",
+            "/api/v1/platform/audit/users/1, 8084",
+            "/api/v1/platform/communications/email, 8084",
+            "/api/v1/platform/buildings/1, 8081",
+            "/api/v1/platform/subscriptions, 8087",
+            "/api/v1/platform/communications/sms/preview, 8085",
             "/api/v1/buildings/3f2c8a10/risk-indexes, 8083",
             "/api/v1/buildings/3f2c8a10/risk-indexes/latest, 8083",
             "/api/v1/buildings, 8081",
@@ -54,7 +64,8 @@ class ApiGatewayRoutingTest {
             "/api/v1/subscriptions, 8087",
             "/api/v1/payments, 8087",
             "/api/v1/inspections, 8088",
-            "/api/v1/damage-reports, 8088"
+            "/api/v1/damage-reports, 8088",
+            "/api/v1/uploads/presigned, 8088"
     })
     void routesEachPathPrefixToTheServiceThatOwnsIt(String path, int expectedPort) {
         MockServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.get(path));
