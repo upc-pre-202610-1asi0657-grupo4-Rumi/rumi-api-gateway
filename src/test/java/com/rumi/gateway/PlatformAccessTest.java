@@ -64,8 +64,7 @@ class PlatformAccessTest {
             "POST, /api/v1/platform/users/1/password-reset",
             "GET, /api/v1/platform/audit/users/1",
             "GET, /api/v1/platform/buildings",
-            "GET, /api/v1/platform/subscriptions",
-            "POST, /api/v1/platform/communications/email"
+            "GET, /api/v1/platform/subscriptions"
     })
     void bothPlatformRolesReachTheSharedPlatformPaths(HttpMethod method, String path) {
         expect(method, path, platform("PLATFORM_SUPPORT"), 200);
@@ -85,7 +84,8 @@ class PlatformAccessTest {
             "POST, /api/v1/platform/buildings/1/suspension",
             "PUT, /api/v1/platform/buildings/1/administrator",
             "POST, /api/v1/platform/communications/sms/preview",
-            "POST, /api/v1/platform/communications/sms"
+            "POST, /api/v1/platform/communications/sms",
+            "POST, /api/v1/platform/communications/email"
     })
     void theCriticalOperationsAreForAPlatformAdminOnly(HttpMethod method, String path) {
         expect(method, path, platform("PLATFORM_SUPPORT"), 403);
@@ -98,7 +98,8 @@ class PlatformAccessTest {
             "POST, /api/v1/platform/users/1/session-revocation",
             "GET, /api/v1/platform/buildings",
             "GET, /api/v1/platform/subscriptions",
-            "POST, /api/v1/platform/communications/sms"
+            "POST, /api/v1/platform/communications/sms",
+            "POST, /api/v1/platform/communications/email"
     })
     void aBuildingRoleNeverReachesThePlatform(HttpMethod method, String path) {
         expect(method, path, tokens.administrator(), 403);

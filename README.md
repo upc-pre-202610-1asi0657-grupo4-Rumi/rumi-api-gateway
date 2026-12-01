@@ -66,7 +66,7 @@ building of the request is not in the token, 404 for a resource of another build
 | Paths (`/api/v1/...`) | Methods | Access |
 |---|---|---|
 | `authentication/**`, `gateway/health`, `/v3/api-docs/**`, `/swagger-ui.html`, `/swagger-ui/**` | any | public |
-| `platform/users/*/suspension`, `platform/support-accounts/**`, `platform/buildings/*/suspension`, `platform/buildings/*/administrator`, `platform/communications/sms/**` | any | `PLATFORM_ADMIN` (T10) |
+| `platform/users/*/suspension`, `platform/support-accounts/**`, `platform/buildings/*/suspension`, `platform/buildings/*/administrator`, `platform/communications/sms/**`, `platform/communications/email/**` | any | `PLATFORM_ADMIN` (T10) |
 | `platform/users` | `POST` | `PLATFORM_ADMIN` (create a user) |
 | `platform/users/*/session-revocation`, `platform/users/*/anonymization` | `POST` | `PLATFORM_ADMIN` |
 | `platform/users/*/role`, `platform/subscriptions/*` | `PATCH` | `PLATFORM_ADMIN` |

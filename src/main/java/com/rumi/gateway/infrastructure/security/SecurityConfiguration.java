@@ -85,7 +85,8 @@ public class SecurityConfiguration {
             "/api/v1/platform/support-accounts/**",
             "/api/v1/platform/buildings/*/suspension",
             "/api/v1/platform/buildings/*/administrator",
-            "/api/v1/platform/communications/sms/**"
+            "/api/v1/platform/communications/sms/**",
+            "/api/v1/platform/communications/email/**"
     };
     static final String PLATFORM_CREATE_USER_PATH = "/api/v1/platform/users";
     static final String[] PLATFORM_ADMIN_POST_PATHS = {
